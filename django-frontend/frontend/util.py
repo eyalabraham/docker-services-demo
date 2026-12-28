@@ -26,13 +26,11 @@ class PatronLogin():
         '''Login a user by registering their name and returning their assigned UUID.'''
         session_id = uuid.uuid1().hex
 
-        # Remove onld login sessions for the same user.
-        # This is safe becsaue the front end will not allow two logins,
-        # so anything left in this list has expired/logged-out due to browser close.
-        for session in self.login_list:
-            if (self.login_list[session]['user_name'] == user_name and 
-                self.login_list[session]['user_lib_id'] == user_id):
-                del self.login_list[session]
+        # A browser retry can leave an earlier session for the same patron.
+        # Iterate over a snapshot so removing stale sessions is safe.
+        for session, patron in self.login_list.copy().items():
+            if patron['user_name'] == user_name and patron['user_lib_id'] == user_id:
+                self.login_list.pop(session, None)
 
         # Store the new session
         self.login_list[session_id] = {'user_name':user_name, 'user_lib_id':user_id}
